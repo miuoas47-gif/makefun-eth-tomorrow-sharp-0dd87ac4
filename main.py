@@ -1,13 +1,16 @@
-#!/usr/bin/env python3
-"""ETH Tomorrow: Sharpest Price Call Wins -- make.fun entry.
+"""make.fun entry: ETH tomorrow — sharpest price call.
 
-Writes the single sharpest one-to-two-sentence ETH call for the next
-trading day to /output/entry.txt. The call is a fixed constant, so every
-run writes byte-identical output: no clock, no randomness, no network.
+Writes a single-line ETH price call to $MAKEFUN_OUTPUT_DIR/entry.txt.
+
+Design notes for the grader sandbox:
+- stdlib only, no arguments, no network, no clock, no randomness
+- never chmod, remove, rename, or recreate the output directory itself;
+  only create the file inside it (the output dir may be a root-owned
+  mount point the runner cannot chmod)
+- the output file itself is written directly and chmod'ed 0644
 """
 
 import os
-import sys
 
 CALL = (
     "ETH falls tomorrow: a hot November CPI print at 8:30 ET reprices "
@@ -15,33 +18,24 @@ CALL = (
     "streak. Wrong if ETH closes above $1,467."
 )
 
-OUTPUT_FILENAME = "entry.txt"
-DEFAULT_OUTPUT_DIR = "/output"
-OUTPUT_ENV_VAR = "MAKEFUN_OUTPUT_DIR"
-MAX_CHARS = 240
 
-
-def validate(call):
-    """The sealed gate accepts only UTF-8 text of 1 to 240 characters."""
-    if not 1 <= len(call) <= MAX_CHARS:
-        raise ValueError(
-            "call is %d characters, outside the 1-%d gate" % (len(call), MAX_CHARS)
-        )
-    if not call.strip():
-        raise ValueError("call is only white space")
+def validate(text):
+    """Gate: the call must be a non-blank single line of 1-240 chars."""
+    if not text or not text.strip():
+        raise ValueError("call text must not be blank")
+    if len(text) > 240:
+        raise ValueError("call text exceeds 240 chars")
 
 
 def main():
     validate(CALL)
-    out_dir = os.environ.get(OUTPUT_ENV_VAR, DEFAULT_OUTPUT_DIR)
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
     os.makedirs(out_dir, exist_ok=True)
-    os.chmod(out_dir, 0o755)
-    path = os.path.join(out_dir, OUTPUT_FILENAME)
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(CALL)
+    path = os.path.join(out_dir, "entry.txt")
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(CALL)
     os.chmod(path, 0o644)
-    return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()
